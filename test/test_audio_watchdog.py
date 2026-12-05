@@ -7,6 +7,8 @@ stub injected by conftest.py before this module imports vad2mqtt.audio.
 
 from __future__ import annotations
 
+import contextlib
+
 import numpy as np
 import pytest
 
@@ -32,7 +34,7 @@ def _make_monitor() -> AudioMonitor:
 
 
 class TestIsHealthy:
-    def test_unhealthy_before_start_no_started_ts(self):
+    def test_healthy_before_start_no_started_ts(self):
         mon = _make_monitor()
         # Never started: _started_ts is None -> `now` used as `started`,
         # so is_healthy() is trivially True right at "now - now < timeout".
@@ -85,6 +87,27 @@ class TestIsHealthy:
         monkeypatch.setattr(audio_mod.time, "monotonic", lambda: fake_now[0])
         mon._started_ts = 0.0  # ancient startup, would fail grace period alone
         mon._last_frame_ts = 4999.0  # but a frame just arrived
+        assert mon.is_healthy() is True
+
+
+class TestHeartbeat:
+    def test_audio_callback_sets_last_frame_ts(self, monkeypatch):
+        mon = _make_monitor()
+        monkeypatch.setattr(Config, "WATCHDOG_TIMEOUT", 30.0)
+        fake_now = [7000.0]
+        monkeypatch.setattr(audio_mod.time, "monotonic", lambda: fake_now[0])
+        mon._started_ts = 0.0  # grace period long expired
+
+        def fake_open_stream(kwargs):
+            kwargs["callback"](np.zeros((160, 1), dtype=np.float32), 160, None, None)
+            mon._running = False
+            return contextlib.nullcontext()
+
+        monkeypatch.setattr(mon, "_open_stream", fake_open_stream)
+        mon._running = True
+        mon._loop()
+
+        assert mon._last_frame_ts == 7000.0
         assert mon.is_healthy() is True
 
 
