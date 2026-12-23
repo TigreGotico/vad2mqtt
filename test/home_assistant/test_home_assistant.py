@@ -169,12 +169,12 @@ def test_speech_and_then_silence(bridge):
 
 
 def test_the_noise_level_follows_the_microphone(bridge):
-    # 20 * log10(0.1) is -20 dBFS, and 20 * log10(0.01) is -40 dBFS
+    # 20 * log10(0.1) is -20 dBFS, and 20 * log10(1 / 64) is -36.12 dBFS
     bridge.microphone.level(0.1)
     bridge.start()
     eventually(lambda: bridge.state("Noise Level"), lambda state: state == "-20.0")
-    bridge.microphone.level(0.01)
-    eventually(lambda: bridge.state("Noise Level"), lambda state: state == "-40.0")
+    bridge.microphone.level(1 / 64)
+    eventually(lambda: bridge.state("Noise Level"), lambda state: state == "-36.12")
 
 
 @pytest.mark.parametrize("how", [signal.SIGTERM, signal.SIGKILL])

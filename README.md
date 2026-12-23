@@ -86,7 +86,7 @@ changes. Tune only what you need.
 | `MQTT_PORT` | `1883` | Broker port |
 | `MQTT_USER` | - | Auth user |
 | `MQTT_PASSWORD` | - | Auth password |
-| `MQTT_TOPIC_PREFIX` | `vad2mqtt` | Topic root |
+| `MQTT_TOPIC_PREFIX` | `vad2mqtt` | Topic root. Give each program on one broker its own |
 | `MQTT_CLIENT_ID` | `vad2mqtt-client` | MQTT client identifier |
 | `MQTT_QOS` | `0` | MQTT QoS (0, 1, or 2) |
 | `MQTT_RETAIN` | `true` | Retain flag for state messages |
