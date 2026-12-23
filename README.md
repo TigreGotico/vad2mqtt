@@ -165,3 +165,7 @@ Mic ──► sounddevice ──► 30 ms chunks ──► OPM VAD Plugin
 - [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager)
 - [ovos-vad-plugin-silero](https://github.com/OpenVoiceOS/ovos-vad-plugin-silero)
 - [shazam2mqtt](https://github.com/TigreGotico/shazam2mqtt): music recognition bridge
+
+## Home Assistant tests
+
+Start the [ha-testbed](https://github.com/OpenVoiceOS/ha-testbed) container, then run `TESTBED_HA=http://127.0.0.1:8123 pytest test/home_assistant`.
