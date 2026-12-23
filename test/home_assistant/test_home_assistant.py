@@ -109,17 +109,16 @@ class Bridge:
             self.process = subprocess.Popen([sys.executable, "-c", PROGRAM, str(self.microphone.path)],
                                             env=env, stdout=log, stderr=log)
 
-    def stop(self):
-        self.process.send_signal(signal.SIGTERM)
+    def stop(self, how=signal.SIGTERM):
+        self.process.send_signal(how)
         try:
             self.process.wait(20)
         finally:
             self.process.kill()
 
     def entity(self, label):
-        # Home Assistant can put the device name in front of an entity name that starts with it
-        names = (f"{self.name} {label}", f"{self.name} {self.name} {label}")
-        found = [s for s in http(f"{HA}/api/states", self.token) if s["attributes"].get("friendly_name") in names]
+        found = [s for s in http(f"{HA}/api/states", self.token)
+                 if s["attributes"].get("friendly_name") == f"{self.name} {label}"]
         return found[0] if found else {"entity_id": "", "state": None, "attributes": {}}
 
     def state(self, label):
@@ -159,14 +158,6 @@ def test_the_entities(bridge, label, unit, device_class):
     assert bridge.device(label, "model") == "VAD2MQTT"
 
 
-@pytest.mark.xfail(strict=True, reason="each entity name holds the device name, so Home Assistant shows it twice")
-def test_the_device_name_shows_once(bridge):
-    bridge.microphone.level(0.1)
-    bridge.start()
-    eventually(lambda: bridge.entity("VAD Probability")["attributes"].get("friendly_name"), lambda name: name)
-    assert bridge.entity("VAD Probability")["attributes"]["friendly_name"] == f"{bridge.name} VAD Probability"
-
-
 def test_speech_and_then_silence(bridge):
     bridge.microphone.speech()
     bridge.start()
@@ -184,3 +175,13 @@ def test_the_noise_level_follows_the_microphone(bridge):
     eventually(lambda: bridge.state("Noise Level"), lambda state: state == "-20.0")
     bridge.microphone.level(0.01)
     eventually(lambda: bridge.state("Noise Level"), lambda state: state == "-40.0")
+
+
+@pytest.mark.parametrize("how", [signal.SIGTERM, signal.SIGKILL])
+def test_the_entities_are_unavailable_after_the_program_stops(bridge, how):
+    bridge.microphone.level(0.1)
+    bridge.start()
+    eventually(lambda: bridge.state("Noise Level"), lambda state: state == "-20.0")
+    bridge.stop(how)
+    for label in ("VAD Probability", "Noise Level", "Speech Detected"):
+        eventually(lambda: bridge.state(label), lambda state: state == "unavailable")

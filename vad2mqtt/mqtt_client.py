@@ -24,6 +24,8 @@ class MQTTClient:
         self.client.on_disconnect = self._on_disconnect
         self._connected = False
         self._prefix = Config.MQTT_TOPIC_PREFIX
+        self._availability = f"{self._prefix}/availability"
+        self.client.will_set(self._availability, "offline", qos=1, retain=True)
         self._device_name = Config.DEVICE_NAME
         self._device_id = Config.DEVICE_ID
         self._last_speech_state = False
@@ -33,6 +35,7 @@ class MQTTClient:
         if reason_code == 0:
             LOG.info("MQTT connected to %s:%s", Config.MQTT_HOST, Config.MQTT_PORT)
             self._connected = True
+            self.client.publish(self._availability, "online", qos=1, retain=True)
             if Config.HA_ENABLED:
                 self._publish_discovery()
         else:
@@ -61,6 +64,8 @@ class MQTTClient:
         LOG.error("MQTT failed to connect after %s attempts, continuing anyway", Config.MQTT_RETRY_COUNT)
 
     def disconnect(self) -> None:
+        if self._connected:
+            self.client.publish(self._availability, "offline", qos=1, retain=True)
         self.client.loop_stop()
         self.client.disconnect()
 
@@ -168,9 +173,10 @@ class MQTTClient:
         icon: str | None = None,
     ) -> None:
         payload = {
-            "name": f"{self._device_name} {name}",
+            "name": name,  # Home Assistant puts the name of the device in front
             "unique_id": f"{self._device_id}_{object_id}",
             "state_topic": state_topic,
+            "availability_topic": self._availability,
             "value_template": value_template,
             "device": device,
         }
@@ -195,9 +201,10 @@ class MQTTClient:
         device_class: str | None = None,
     ) -> None:
         payload = {
-            "name": f"{self._device_name} {name}",
+            "name": name,  # Home Assistant puts the name of the device in front
             "unique_id": f"{self._device_id}_{object_id}",
             "state_topic": state_topic,
+            "availability_topic": self._availability,
             "value_template": value_template,
             "device": device,
         }
