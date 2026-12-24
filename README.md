@@ -86,7 +86,7 @@ changes. Tune only what you need.
 | `MQTT_PORT` | `1883` | Broker port |
 | `MQTT_USER` | - | Auth user |
 | `MQTT_PASSWORD` | - | Auth password |
-| `MQTT_TOPIC_PREFIX` | `vad2mqtt` | Topic root |
+| `MQTT_TOPIC_PREFIX` | `vad2mqtt` | Topic root. Give each program on one broker its own |
 | `MQTT_CLIENT_ID` | `vad2mqtt-client` | MQTT client identifier |
 | `MQTT_QOS` | `0` | MQTT QoS (0, 1, or 2) |
 | `MQTT_RETAIN` | `true` | Retain flag for state messages |
@@ -165,3 +165,7 @@ Mic ──► sounddevice ──► 30 ms chunks ──► OPM VAD Plugin
 - [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager)
 - [ovos-vad-plugin-silero](https://github.com/OpenVoiceOS/ovos-vad-plugin-silero)
 - [shazam2mqtt](https://github.com/TigreGotico/shazam2mqtt): music recognition bridge
+
+## Home Assistant tests
+
+Start the [ha-testbed](https://github.com/OpenVoiceOS/ha-testbed) container, then run `TESTBED_HA=http://127.0.0.1:8123 pytest test/home_assistant`.
